@@ -1,18 +1,6 @@
-[tools]
-python = "latest"
-
 [tasks.build]
 run = "python tools/build-shim.py"
 
 [tasks.check]
 run = "python tools/check.py"
-depends = [
-  "check:actions",
-  "check:mise",
-  "check:oxfmt",
-  "check:python",
-  "check:shell",
-  "check:updates",
-  "check:whitespace",
-  "test:python",
-]
+depends = ["check:base", "check:python", "check:shell", "test:python"]
