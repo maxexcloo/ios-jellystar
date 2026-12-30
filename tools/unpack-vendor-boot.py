@@ -28,8 +28,12 @@ def split(path, out):
             sys.exit(
                 f"header v{version:d} has no vendor ramdisk table; only v3/v4 handled"
             )
-        f.seek(header["page_size"])
+        # The ramdisk starts on the first page boundary after the header.
+        page = header["page_size"]
+        f.seek((header["header_size"] + page - 1) // page * page)
         ramdisk = f.read(size)
+    if len(ramdisk) < size:
+        sys.exit(f"truncated vendor ramdisk ({len(ramdisk):d} of {size:d} bytes)")
 
     os.makedirs(out, exist_ok=True)
     path = Path(out) / "vendor_ramdisk.bin"

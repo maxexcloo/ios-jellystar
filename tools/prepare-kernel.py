@@ -72,9 +72,13 @@ def prepare(output, sources):
     builder = source(output / "dxb", revisions["dxb"])
     source(builder / "xnu", revisions["xnu"])
     script = builder / "build.sh"
+    text = script.read_text()
+    archs = 'ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"'
+    if archs not in text:
+        raise SystemExit(f"{script}: expected {archs} to rewrite; check the dxb pin")
     script.write_text(
-        script.read_text().replace(
-            'ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"',
+        text.replace(
+            archs,
             'ARCHS="arm64" VALID_ARCHS="arm64" '
             'OTHER_CFLAGS="-mkernel -nostdinc -Wno-packed -mcpu=cortex-a53"',
         )

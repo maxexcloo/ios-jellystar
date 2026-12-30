@@ -165,8 +165,10 @@ def find_timing(data, secs, width, height):
         if s["type"] == SHT_NOBITS or s["size"] < 40 or not (s["flags"] & 0x2):
             continue
         blob = data[s["off"] : s["off"] + s["size"]]
+        # The caller reads 18 u16 fields, so a match must leave room for them.
+        last = len(blob) - 36
         i = blob.find(want)
-        while i != -1:
+        while 0 <= i <= last:
             (clock,) = struct.unpack_from("<I", blob, i + 8)
             if 1000 <= clock <= 200000:
                 hits.append((s, i, clock))
