@@ -1,29 +1,21 @@
 """Prepare the Jelly Star ADT and mockfs payload using pinned MT6789 tooling."""
 
 import argparse
-import importlib.util
 import os
 import struct
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
+from jelly_common import load, pins
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
-
-
-def module(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    result = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(result)
-    return result
 
 
 def build_tree(source, board, display=False, touch=False):
     # Keep upstream's required SWEET matching ABI; publish the actual board.
     sys.path.insert(0, str(source / "x676c/tools"))
-    mkadt = module("mtk_mkadt", source / "x676c/tools/mkadt.py")
+    mkadt = load("mtk_mkadt", source / "x676c/tools/mkadt.py")
     adt = sys.modules["adt"]
     values = {
         "PHYS_BASE": "soc_dram_kernel_base",
@@ -115,7 +107,7 @@ def main():
     )
     args = parser.parse_args()
     source = args.source.resolve()
-    pin = tomllib.loads((ROOT / "xnu/sources.toml").read_text())["helio"]
+    pin = pins()["helio"]
     revision = subprocess.check_output(
         ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
     ).strip()
@@ -126,13 +118,13 @@ def main():
         check=True,
         stdout=subprocess.DEVNULL,
     )
-    boot = module("jelly_boot", ROOT / "tools/build-shim.py")
+    boot = load("jelly_boot", ROOT / "tools/build-shim.py")
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     args.out.chmod(0o700)
     tree = build_tree(source, boot.facts(), args.display, args.touch)
     adt_path = args.out / "jellystar.adt"
     adt_path.write_bytes(tree)
-    packer = module("mtk_payload", source / "x676c/tools/mkpayload.py")
+    packer = load("mtk_payload", source / "x676c/tools/mkpayload.py")
     cmdline = "debug=0xc serial=3 cpus=1 keepsyms=1 -noprogress rd=md0 sweetmon=0 sweetreboot=0 sweethw=0 sweettouch=0 sweetkeys=0"
     blob, info = packer.build(str(args.kernel), str(adt_path), cmdline, str(args.init))
     # Do not accept arm64e/PAC kernels on the A55.

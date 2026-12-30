@@ -21,11 +21,11 @@ Both are vendor binaries and are not redistributable; they stay out of git
 
 import argparse
 import os
-import struct
 import sys
 from pathlib import Path
 
-VNDRBOOT = b"VNDRBOOT"
+from jelly_common import vendor_boot_header
+
 DTBO_MAGIC = 0xD7B7AB1E
 FDT_MAGIC = 0xD00DFEED
 
@@ -36,20 +36,12 @@ def page_align(x, page):
 
 def parse_vendor_boot(data):
     """Return (dtb_bytes, header_dict) for a vendor_boot header v3/v4 image."""
-    if data[:8] != VNDRBOOT:
-        raise SystemExit(f"not a vendor_boot image (magic {data[:8]!r})")
-    # vendor_boot_img_hdr_v3/v4: magic, header_version, page_size,
-    # kernel_addr, ramdisk_addr, vendor_ramdisk_size, cmdline[2048],
-    # tags_addr, name[16], header_size, dtb_size, dtb_addr
-    version, page = struct.unpack_from("<II", data, 8)
-    if version < 3:
-        raise SystemExit(f"vendor_boot header v{version:d} has no DTB")
-    ramdisk_size = struct.unpack_from("<I", data, 24)[0]
-    _header_size, dtb_size = struct.unpack_from("<II", data, 2096)
-    dtb_addr = struct.unpack_from("<Q", data, 2104)[0]
-    cmdline = data[28 : 28 + 2048].split(b"\0")[0].decode("utf-8", "replace")
+    header = vendor_boot_header(data)
+    if header["header_version"] < 3:
+        raise SystemExit(f"vendor_boot header v{header['header_version']:d} has no DTB")
+    page, dtb_size = header["page_size"], header["dtb_size"]
 
-    dtb_off = page_align(page + page_align(ramdisk_size, page), page)
+    dtb_off = page_align(page + page_align(header["vendor_ramdisk_size"], page), page)
     # The DTB need not start on the page boundary: stock images place it
     # 64-byte aligned somewhere inside that first page, so find the magic.
     window = data[dtb_off : dtb_off + page + dtb_size + page]
@@ -57,14 +49,7 @@ def parse_vendor_boot(data):
     if start < 0:
         raise SystemExit(f"no FDT at {dtb_off:#x} in the vendor ramdisk tail")
     dtb = window[start : start + dtb_size]
-    return dtb, {
-        "header_version": version,
-        "page_size": page,
-        "vendor_ramdisk_size": ramdisk_size,
-        "dtb_size": dtb_size,
-        "dtb_addr": dtb_addr,
-        "cmdline": cmdline,
-    }
+    return dtb, header
 
 
 def describe(dtb):

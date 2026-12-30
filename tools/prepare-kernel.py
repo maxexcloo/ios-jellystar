@@ -2,25 +2,20 @@
 """Fetch pinned XNU sources; optionally patch and build the Jelly Star kernel."""
 
 import argparse
-import importlib.util
 import os
 import shlex
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+from jelly_common import load, pins
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def board_header():
-    spec = importlib.util.spec_from_file_location(
-        "build_shim", ROOT / "tools/build-shim.py"
-    )
-    boot = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(boot)
-    conf = boot.facts()
+    conf = load("build_shim", ROOT / "tools/build-shim.py").facts()
     values = {
         "FB_SIZE": int(conf["soc_fb_reserved"], 0),
         "TOUCH_I2C": int(conf["soc_touch_i2c"], 0),
@@ -72,10 +67,10 @@ def source(path, spec):
 
 
 def prepare(output, sources):
-    pins = tomllib.loads((ROOT / "xnu/sources.toml").read_text())
-    helio = source(sources / "HelioDarwin", pins["helio"])
-    builder = source(output / "dxb", pins["dxb"])
-    source(builder / "xnu", pins["xnu"])
+    revisions = pins()
+    helio = source(sources / "HelioDarwin", revisions["helio"])
+    builder = source(output / "dxb", revisions["dxb"])
+    source(builder / "xnu", revisions["xnu"])
     script = builder / "build.sh"
     script.write_text(
         script.read_text().replace(

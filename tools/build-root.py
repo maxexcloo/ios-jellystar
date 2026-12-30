@@ -11,8 +11,9 @@ import plistlib
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
+
+from jelly_common import pins
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = ("OS", "Cryptex1,SystemOS", "Cryptex1,AppOS")
@@ -143,7 +144,7 @@ def main():
             "Run the full macOS image build as root to preserve numeric owners"
         )
     source = args.source.resolve()
-    pin = tomllib.loads((ROOT / "xnu/sources.toml").read_text())["helio"]
+    pin = pins()["helio"]
     if run("git", "-C", source, "rev-parse", "HEAD").decode().strip() != pin["commit"]:
         parser.error(f"HelioDarwin must be checked out at {pin['commit']}")
     run("git", "-C", source, "diff", "--exit-code", "HEAD", "--", "tools")

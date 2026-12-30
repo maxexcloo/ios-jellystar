@@ -1,5 +1,5 @@
 import ctypes
-import importlib.util
+import importlib
 import random
 import struct
 import subprocess
@@ -7,13 +7,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.jelly_common import load
+
 ROOT = Path(__file__).resolve().parents[1]
 boot = importlib.import_module("tools.build-shim")
-spec = importlib.util.spec_from_file_location(
-    "touch_report", ROOT / "tools/touch-report.py"
-)
-reference = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(reference)
+reference = load("touch_report", ROOT / "tools/touch-report.py")
 
 
 class Contact(ctypes.Structure):

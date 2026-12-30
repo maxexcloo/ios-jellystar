@@ -1,11 +1,10 @@
-import importlib.util
 import unittest
 from pathlib import Path
 
+from tools.jelly_common import load
+
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("touch", ROOT / "tools/touch-report.py")
-touch = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(touch)
+touch = load("touch", ROOT / "tools/touch-report.py")
 
 
 class TouchReportTests(unittest.TestCase):
