@@ -41,6 +41,7 @@ jobs:
       - name: Set Up Shared Tools & Tasks
         uses: maxexcloo/dotfiles/.github/actions/mise@main
         with:
+          base-tools: false
           tools: python
       - name: Set Up Xcode 16
         run: |
