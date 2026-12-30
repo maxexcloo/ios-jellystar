@@ -32,9 +32,17 @@ def vendor_boot_header(data):
     # vendor_boot_img_hdr_v3/v4: magic, header_version, page_size,
     # kernel_addr, ramdisk_addr, vendor_ramdisk_size, cmdline[2048],
     # tags_addr, name[16], header_size, dtb_size, dtb_addr
+    if len(data) < 2112:
+        raise SystemExit(f"truncated vendor_boot header ({len(data):d} bytes)")
     version, page = struct.unpack_from("<II", data, 8)
+    header_size = struct.unpack_from("<I", data, 2096)[0]
+    if len(data) < header_size:
+        raise SystemExit(
+            f"truncated vendor_boot header ({len(data):d} of {header_size:d} bytes)"
+        )
     return {
         "header_version": version,
+        "header_size": header_size,
         "page_size": page,
         "vendor_ramdisk_size": struct.unpack_from("<I", data, 24)[0],
         "dtb_size": struct.unpack_from("<I", data, 2100)[0],

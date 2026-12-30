@@ -11,8 +11,9 @@ labels it. Overlay entries are not merged onto a base tree: this reader prints
 what each blob literally contains, which is what you want when deciding which of
 two panel candidates the vendor actually fitted.
 
-Values are printed as text when they decode as text, else as hex. Cells are
-big-endian: a `reg` of 8 bytes is (address, size) u32 pairs.
+Values are printed as text when they decode as text (string lists are separated
+by commas), else as hex. Cells are big-endian: a `reg` of 8 bytes is (address,
+size) u32 pairs.
 """
 
 import os
@@ -63,8 +64,11 @@ def blobs(data):
         )
 
 
-def walk(dtb):
-    """Yield (path, name, value) for every property. value is bytes."""
+def walk(dtb, nodes=False):
+    """Yield (path, name, value) for every property. value is bytes.
+
+    With nodes, also yield (path, None, None) at the start of every node.
+    """
     tot, off_struct, off_strings = (
         int.from_bytes(dtb[i : i + 4], "big") for i in (4, 8, 12)
     )
@@ -85,6 +89,8 @@ def walk(dtb):
             pos = align4(end + 1)
             if name:
                 path.append(name)
+            if nodes:
+                yield "/" + "/".join(path), None, None
         elif tok == FDT_END_NODE:
             if path:
                 path.pop()
@@ -108,9 +114,12 @@ def fmt(value):
     if not value:
         return "(empty)"
     try:
-        text = value.rstrip(b"\0").decode("utf-8")
-        if text and all(32 <= ord(c) < 127 for c in text):
-            return repr(text)
+        strings = value.rstrip(b"\0").decode("utf-8").split("\0")
+        # Every string in a list is terminated, which rules out most cells.
+        if (len(strings) == 1 or value.endswith(b"\0")) and all(
+            s and all(32 <= ord(c) < 127 for c in s) for s in strings
+        ):
+            return ", ".join(repr(s) for s in strings)
     except UnicodeDecodeError:
         pass
     return value.hex()
@@ -136,7 +145,7 @@ def cmd_show(argv):
 
 
 def cmd_get(argv):
-    if not argv:
+    if len(argv) < 2:
         raise SystemExit(__doc__)
     filename = argv[0]
     want = argv[1].rstrip("/") or "/"
@@ -161,7 +170,7 @@ def cmd_nodes(argv):
     data = Path(argv[0]).read_bytes()
     for _label, dtb in blobs(data):
         seen = []
-        for path, _name, _value in walk(dtb):
+        for path, _name, _value in walk(dtb, nodes=True):
             if path not in seen:
                 seen.append(path)
         for path in seen:

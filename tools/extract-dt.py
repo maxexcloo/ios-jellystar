@@ -49,6 +49,8 @@ def parse_vendor_boot(data):
     if start < 0:
         raise SystemExit(f"no FDT at {dtb_off:#x} in the vendor ramdisk tail")
     dtb = window[start : start + dtb_size]
+    if len(dtb) < dtb_size:
+        raise SystemExit(f"truncated DTB ({len(dtb):d} of {dtb_size:d} bytes)")
     return dtb, header
 
 

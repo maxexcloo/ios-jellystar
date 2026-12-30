@@ -1,6 +1,6 @@
 """Host tests for the firmware parsers, using synthetic images only.
 
-Tests marked expectedFailure record known parser defects.
+The test marked expectedFailure records a known parser defect.
 """
 
 import contextlib
@@ -214,17 +214,15 @@ class FdtTests(FirmwareTestCase):
         _, text = self.run_tool(fdt.main, ["nodes", path, "uart"])
         self.assertEqual(text, "/soc/uart@1000\n")
 
-    @unittest.expectedFailure
     def test_nodes_lists_nodes_without_properties(self):
         path = self.file("tree.dtb", device_tree(TREE))
         _, text = self.run_tool(fdt.main, ["nodes", path])
         self.assertIn("/soc", text.splitlines())
 
-    @unittest.expectedFailure
     def test_string_lists_stay_text(self):
-        self.assertIn("vendor,uart", fdt.fmt(b"vendor,uart\0ns16550\0"))
+        self.assertEqual(fdt.fmt(b"vendor,uart\0ns16550\0"), "'vendor,uart', 'ns16550'")
+        self.assertEqual(fdt.fmt(b"A\0BC"), "41004243")
 
-    @unittest.expectedFailure
     def test_get_without_a_path_prints_usage(self):
         path = self.file("tree.dtb", device_tree(TREE))
         with self.assertRaises(SystemExit):
@@ -246,6 +244,7 @@ class VendorBootTests(FirmwareTestCase):
                     header,
                     {
                         "header_version": version,
+                        "header_size": 2112 if version == 3 else 2128,
                         "page_size": 4096,
                         "vendor_ramdisk_size": len(self.RAMDISK),
                         "dtb_size": len(self.DTB),
@@ -300,22 +299,29 @@ class VendorBootTests(FirmwareTestCase):
         with self.assertRaisesRegex(SystemExit, "header v2 has no vendor ramdisk"):
             self.split(vendor_boot(self.RAMDISK, self.DTB, 2))
 
-    @unittest.expectedFailure
     def test_splits_ramdisk_after_a_multi_page_header(self):
         # The 2128-byte header fills two 2048-byte pages.
         image = vendor_boot(self.RAMDISK, self.DTB, page=2048)
         self.assertEqual(self.split(image), self.RAMDISK)
 
-    @unittest.expectedFailure
+    def test_rejects_a_truncated_header(self):
+        for version, size in ((3, 100), (4, 2120)):
+            image = vendor_boot(self.RAMDISK, self.DTB, version)[:size]
+            for parse in (self.split, extract.parse_vendor_boot):
+                with (
+                    self.subTest(size=size, parse=parse.__name__),
+                    self.assertRaisesRegex(SystemExit, "truncated vendor_boot header"),
+                ):
+                    parse(image)
+
     def test_split_rejects_a_truncated_ramdisk(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaisesRegex(SystemExit, "truncated vendor ramdisk"):
             self.split(vendor_boot(self.RAMDISK, self.DTB)[:5000])
 
-    @unittest.expectedFailure
     def test_extract_rejects_a_truncated_dtb(self):
         image = vendor_boot(self.RAMDISK, self.DTB)
         end = image.index(self.DTB) + len(self.DTB)
-        with self.assertRaises(SystemExit):
+        with self.assertRaisesRegex(SystemExit, "truncated DTB"):
             extract.parse_vendor_boot(image[: end - 8])
 
 
@@ -391,7 +397,6 @@ class PanelTests(FirmwareTestCase):
         self.assertIn("h: bp=18 sync=10 fp=14 total=522", text)
         self.assertIn("v: bp=20 sync=2 fp=18 total=894", text)
 
-    @unittest.expectedFailure
     def test_timing_ignores_a_size_pair_at_the_section_end(self):
         data = self.module(bytes(40) + struct.pack("<2I", 854, 480))
         self.assertEqual(panel.find_timing(data, panel.sections(data), 480, 854), [])
