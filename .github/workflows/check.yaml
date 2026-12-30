@@ -4,24 +4,18 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   cancel-in-progress: true
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: check-${{ github.ref }}
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Set Up Shared Tools & Tasks
-        uses: maxexcloo/dotfiles/.github/actions/mise@main
-        with:
-          tools: arbitre node oxfmt python ruff shellcheck
-      - name: Run Checks
-        run: mise run check
+    name: Check
+    uses: maxexcloo/dotfiles/.github/workflows/reusable-check.yaml@main
+    with:
+      tools: python ruff shellcheck
