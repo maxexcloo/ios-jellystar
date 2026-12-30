@@ -1,19 +1,16 @@
 """Check actual pinned ADT generation when upstream sources are available."""
 
-import importlib.util
 import struct
 import sys
 import unittest
 from pathlib import Path
 
+from tools.jelly_common import load
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "out/sources/HelioDarwin"
-spec = importlib.util.spec_from_file_location(
-    "payload_builder", ROOT / "tools/build-payload.py"
-)
-builder = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(builder)
-boot = builder.module("jelly_boot_for_test", ROOT / "tools/build-shim.py")
+builder = load("payload_builder", ROOT / "tools/build-payload.py")
+boot = load("jelly_boot_for_test", ROOT / "tools/build-shim.py")
 
 
 @unittest.skipUnless(

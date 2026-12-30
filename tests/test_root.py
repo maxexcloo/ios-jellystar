@@ -1,16 +1,13 @@
-import importlib.util
 import os
 import plistlib
 import tempfile
 import unittest
 from pathlib import Path
 
+from tools.jelly_common import load
+
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "build_root", ROOT / "tools/build-root.py"
-)
-root_tools = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(root_tools)
+root_tools = load("build_root", ROOT / "tools/build-root.py")
 
 
 class RootPreparationTests(unittest.TestCase):

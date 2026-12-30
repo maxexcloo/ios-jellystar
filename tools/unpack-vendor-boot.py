@@ -14,32 +14,27 @@ decode is left to `lz4 -l -d` in tools/unpack-vendor-ramdisk.sh.
 
 import argparse
 import os
-import struct
 import sys
 from pathlib import Path
 
-MAGIC = b"VNDRBOOT"
+from jelly_common import vendor_boot_header
 
 
 def split(path, out):
     with open(path, "rb") as f:
-        hdr = f.read(4096)
-        if hdr[:8] != MAGIC:
-            sys.exit(f"not a vendor_boot image (magic {hdr[:8]!r})")
-        (version,) = struct.unpack_from("<I", hdr, 8)
+        header = vendor_boot_header(f.read(4096))
+        version, size = header["header_version"], header["vendor_ramdisk_size"]
         if version < 3:
             sys.exit(
                 f"header v{version:d} has no vendor ramdisk table; only v3/v4 handled"
             )
-        (page,) = struct.unpack_from("<I", hdr, 12)
-        (vrs,) = struct.unpack_from("<I", hdr, 24)
-        f.seek(page)
-        ramdisk = f.read(vrs)
+        f.seek(header["page_size"])
+        ramdisk = f.read(size)
 
     os.makedirs(out, exist_ok=True)
     path = Path(out) / "vendor_ramdisk.bin"
     path.write_bytes(ramdisk)
-    print(f"wrote {path}: v{version:d} header, {vrs:#x} bytes")
+    print(f"wrote {path}: v{version:d} header, {size:#x} bytes")
 
 
 def main():

@@ -1,18 +1,15 @@
 import ctypes
 import gzip
-import importlib.util
 import struct
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+from tools.jelly_common import load
+
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "build_shim", ROOT / "tools/build-shim.py"
-)
-boot = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(boot)
+boot = load("build_shim", ROOT / "tools/build-shim.py")
 
 
 def device_tree(chosen=0xFFB0C000, reserved=0xFFB0C000, size=0x4F3000):

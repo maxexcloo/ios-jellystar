@@ -10,8 +10,9 @@ import os
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+from jelly_common import pins
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,7 +23,7 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "out/xnu/init")
     args = parser.parse_args()
     source = args.source.resolve()
-    pin = tomllib.loads((ROOT / "xnu/sources.toml").read_text())["helio"]
+    pin = pins()["helio"]
     revision = subprocess.check_output(
         ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
     ).strip()
