@@ -13,7 +13,7 @@ Prints, from the vendor module itself:
      for XNU can be written from measurements rather than a datasheet.
 
 Why this matters: native display bring-up needs the vendor DSI init
-sequence for ST7701S". This tool is that step's input. The GIP phases in the
+sequence for ST7701S. This tool is that step's input. The GIP phases in the
 sequence are panel-specific -- they are NOT the values in an ST7701S datasheet
 example, and a datasheet sequence is a plausible-looking wrong answer.
 

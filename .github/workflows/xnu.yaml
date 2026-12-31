@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/xnu.yaml
+      - .mise.toml
       - shim/soc.args
       - tests/test_payload.py
       - tools/build-payload.py
@@ -15,6 +16,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/xnu.yaml
+      - .mise.toml
       - shim/soc.args
       - tests/test_payload.py
       - tools/build-payload.py

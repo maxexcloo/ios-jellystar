@@ -253,6 +253,13 @@ class VendorBootTests(FirmwareTestCase):
                     },
                 )
 
+    def test_extracts_dtb_after_a_multi_page_header(self):
+        # The 2128-byte header fills two 2048-byte pages. A one-page assumption
+        # starts the search in the ramdisk's last page and finds the decoy.
+        decoy = device_tree({"/": {"model": b"Different\0"}})
+        image = vendor_boot(self.RAMDISK + decoy, self.DTB, page=2048)
+        self.assertEqual(extract.parse_vendor_boot(image)[0], self.DTB)
+
     def test_extract_writes_dtb_and_dtbo(self):
         overlay = dtbo(self.DTB, self.DTB)
         image = self.file("vendor_boot.img", vendor_boot(self.RAMDISK, self.DTB))
