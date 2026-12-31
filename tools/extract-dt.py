@@ -41,7 +41,9 @@ def parse_vendor_boot(data):
         raise SystemExit(f"vendor_boot header v{header['header_version']:d} has no DTB")
     page, dtb_size = header["page_size"], header["dtb_size"]
 
-    dtb_off = page_align(page + page_align(header["vendor_ramdisk_size"], page), page)
+    # The header and the ramdisk each fill whole pages.
+    dtb_off = page_align(header["header_size"], page)
+    dtb_off += page_align(header["vendor_ramdisk_size"], page)
     # The DTB need not start on the page boundary: stock images place it
     # 64-byte aligned somewhere inside that first page, so find the magic.
     window = data[dtb_off : dtb_off + page + dtb_size + page]
