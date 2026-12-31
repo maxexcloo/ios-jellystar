@@ -1,3 +1,7 @@
+[tools]
+# The XNU build script needs it; Homebrew builds it from source on Intel runners.
+gum = "2.0.2"
+
 [tasks.build]
 run = "python tools/build-shim.py"
 
