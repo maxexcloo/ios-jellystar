@@ -44,14 +44,13 @@ jobs:
         uses: maxexcloo/dotfiles/.github/actions/mise@main
         with:
           base-tools: false
-          tools: python
+          tools: gum python
       - name: Set Up Xcode 16
         run: |
           test -d /Applications/Xcode_16.app
           echo 'DEVELOPER_DIR=/Applications/Xcode_16.app/Contents/Developer' >> "$GITHUB_ENV"
           sudo xcode-select -s /Applications/Xcode_16.app
           xcodebuild -version | grep -Fx 'Build version 16A242d'
-          brew install jq gum bash cmake ninja
           mkdir -p out/bin
           printf '#!/bin/sh\nexit 0\n' > out/bin/xcodes
           chmod +x out/bin/xcodes
